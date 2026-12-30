@@ -12,3 +12,4 @@ TestResults/
 # Certificates for signing must never be uploaded
 *.pfx
 *.p12
+.idea/

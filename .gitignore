@@ -1,6 +1,14 @@
-﻿*.suo
+# Visual Studio's own files, different on every computer
+.vs/
+*.suo
 *.user
-_ReSharper.*
-bin
-obj
-packages
+
+# Made by building, testing and measuring
+bin/
+obj/
+TestResults/
+*.binlog
+
+# Certificates for signing must never be uploaded
+*.pfx
+*.p12

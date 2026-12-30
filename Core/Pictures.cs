@@ -6,7 +6,7 @@ namespace QRCodeMaker.Core;
 
 public static class Pictures
 {
-    public const string FileFilter = "Pictures|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.tif;*.tiff|All files|*.*";
+    public static string FileFilter => $"{Texts.Now["Pictures"]}|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.webp;*.tif;*.tiff|{Texts.Now["AllFiles"]}|*.*";
 
     /// <summary>Opens a picture without keeping its file locked, made smaller when it is larger than the limit.</summary>
     public static BitmapSource Load(string path, int longestSide)
@@ -21,7 +21,7 @@ public static class Pictures
         }
         catch (Exception ex) when (ex is NotSupportedException or FileFormatException or ArgumentException or OverflowException or COMException or InvalidOperationException)
         {
-            throw new InvalidDataException("That file isn't a picture this app can open.", ex);
+            throw new InvalidDataException(Texts.Now["BadPictureText"], ex);
         }
     }
 

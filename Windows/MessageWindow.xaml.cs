@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Automation;
+using System.Windows.Input;
 
 namespace QRCodeMaker.Windows;
 
@@ -10,14 +12,15 @@ public partial class MessageWindow : AppWindow
         InitializeComponent();
         Title = Heading.Text = heading;
         Body.Text = body;
-        Yes.Content = yes;
-        No.Content = no;
+        YesButton.Content = yes;
+        NoButton.Content = no;
         if (no is null)
         {
-            No.Visibility = Visibility.Collapsed;
-            Yes.IsCancel = true;
+            NoButton.Visibility = Visibility.Collapsed;
+            YesButton.IsCancel = true;
         }
-        Loaded += (_, _) => Yes.Focus();
+        FocusManager.SetFocusedElement(this, YesButton);
+        AutomationProperties.SetHelpText(YesButton, body); // read out together with the button
     }
 
     /// <summary>Returns true when the main button was chosen.</summary>

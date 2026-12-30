@@ -10,7 +10,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <Version>2.0.0</Version>
     <Company>Smoky Mountain Software</Company>
-    <Authors>Johnny Pack</Authors>
+    <Authors>PackJC</Authors>
     <Product>QR Code Maker</Product>
     <AssemblyTitle>QR Code Maker</AssemblyTitle>
     <Description>Makes and reads QR codes for links, Wi-Fi, contacts and more, with your own colors and logo.</Description>
@@ -20,6 +20,8 @@
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
     <Copyright>Smoky Mountain Software © 2024-2026</Copyright>
+    <!-- The languages of the app, for what Windows adds to it, such as the menu of a text box -->
+    <SatelliteResourceLanguages>de;es;fr;it;ja;ko;pt-BR;ru;zh-Hans</SatelliteResourceLanguages>
     <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
@@ -28,6 +30,8 @@
     <Resource Include="icon.ico" />
     <Resource Include="Images\icon.png" />
     <Resource Include="Images\smoky-mountain-software.png" />
+    <Resource Include="Images\smoky-mountain-software-dark.png" />
+    <EmbeddedResource Include="Languages\*.json" LogicalName="Languages/%(Filename)%(Extension)" WithCulture="false" />
     <InternalsVisibleTo Include="QRCodeMaker.Tests" />
   </ItemGroup>
 

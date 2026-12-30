@@ -15,7 +15,7 @@ Makes and reads QR codes for links, Wi-Fi, contacts and more, with your own colo
 - Your own colors and a logo in the middle. It warns you when phones may not be able to read the colors
 - Reads codes too: open, paste or drop a picture
 - Works without the internet. It only goes online when you check for updates
-- Light and dark mode
+- Light and dark mode, in 12 languages
 
 ## How to use it
 
@@ -35,6 +35,16 @@ Run `QRCodeMaker-Setup-2.0.0.exe`. It installs for you alone, so it doesn't ask 
 
 It needs 64-bit Windows 10 or 11. Nothing else has to be installed.
 
+## Languages
+
+English, Arabic, Chinese (Simplified), French, German, Hindi, Italian, Japanese, Korean, Portuguese (Brazil), Russian and Spanish. The app starts in the language of Windows, and you can pick another one at the bottom left. A code can hold text in any language, whichever one the app is in.
+
+Every language is one file in [Languages](Languages). To fix a translation, change that file. To add a language, copy `en.json`, name it after the language's two-letter code and add the code to `installer/build.ps1`. The translations haven't been checked by native speakers yet, so corrections are welcome.
+
+## Accessibility
+
+The app is made to follow WCAG 2.2 AA. Everything works with the keyboard and has a name for screen readers, text stands out enough in light and dark, and it follows the text size and contrast themes set in Windows.
+
 ## Building it
 
 You need the [.NET 10 SDK](https://dotnet.microsoft.com/download) or a newer one.
@@ -44,11 +54,21 @@ dotnet build
 dotnet test tests
 ```
 
-`powershell -ExecutionPolicy Bypass -File installer\build.ps1` makes the installer. That also needs [NSIS](https://nsis.sourceforge.io). Add `-Certificate` and the thumbprint of a code-signing certificate to sign it.
+To make the installer, get [NSIS](https://nsis.sourceforge.io) and run:
+
+```
+powershell -ExecutionPolicy Bypass -File installer\build.ps1
+```
+
+It ends up in `bin\installer`. Add `-Certificate <thumbprint>` to sign it with a code-signing certificate that is installed in Windows.
 
 ## Built with
 
 [QRCoder](https://github.com/codebude/QRCoder) and [ZXing.Net](https://github.com/micjahn/ZXing.Net).
+
+## Made by
+
+[Smoky Mountain Software](https://www.smokymountainsoftware.com)
 
 ## License
 

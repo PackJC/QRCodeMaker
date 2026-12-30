@@ -22,6 +22,7 @@ public sealed class Maker : INotifyPropertyChanged
     private Color ink = Colors.Black;
     private Color ground = Colors.White;
     private BitmapSource? logo;
+    private Phrase status = new("Ready");
 
     public Maker(Settings settings, CultureInfo? culture = null)
     {
@@ -61,12 +62,15 @@ public sealed class Maker : INotifyPropertyChanged
     public string Notes { get => Field(); set => SetField(value); }
     public string Coordinates { get => Field(); set => SetField(value); }
 
-    public string DayHint => Payload.Example(culture);
+    public string DayHint => Payload.ExampleDay(culture);
     public string TimeHint => Payload.ExampleTime(culture);
     public bool NeedsPassword => security != WifiSecurity.None;
 
     public Color Ink { get => ink; set => Change(ref ink, value); }
     public Color Ground { get => ground; set => Change(ref ground, value); }
+    /// <summary>Tells screen readers which color it is now.</summary>
+    public string InkName => QrPicture.Hex(ink);
+    public string GroundName => QrPicture.Hex(ground);
     public string? LogoName { get; private set; }
     public bool HasLogo => logo is not null;
 
@@ -89,9 +93,9 @@ public sealed class Maker : INotifyPropertyChanged
     public DrawingImage? Preview { get; private set; }
     public bool HasCode => Picture is not null;
     public bool IsEmpty => Picture is null;
-    public string SuggestedName => FileNames.For(payload.Name);
+    public string SuggestedName => FileNames.For(Texts.Now["FileName"], payload.Name);
 
-    public string StatusText { get; private set; } = "";
+    public string StatusText => status.ToString();
     public StatusKind Status { get; private set; }
 
     /// <summary>The last file that was saved. Only set while the line at the bottom is about that file.</summary>
@@ -140,10 +144,10 @@ public sealed class Maker : INotifyPropertyChanged
         });
     }
 
-    public void Say(string text, StatusKind kind)
+    public void Say(Phrase text, StatusKind kind)
     {
         SavedFile = null;
-        (StatusText, Status) = (text, kind);
+        (status, Status) = (text, kind);
         RaiseStatus();
     }
 
@@ -156,9 +160,16 @@ public sealed class Maker : INotifyPropertyChanged
         Raise(""); // everything
     }
 
+    /// <summary>Shows everything once more, after the language was changed.</summary>
+    public void ShowAgain()
+    {
+        payload = Fill(); // its name is in the old language
+        Raise("");
+    }
+
     private void SavedAs(string path)
     {
-        Say("Saved as " + Path.GetFileName(path), StatusKind.Good);
+        Say(new("SavedAs", Path.GetFileName(path)), StatusKind.Good);
         SavedFile = path;
         RaiseStatus();
     }
@@ -173,9 +184,9 @@ public sealed class Maker : INotifyPropertyChanged
         {
             Say(ex switch
             {
-                DirectoryNotFoundException => "That folder doesn't exist anymore. Choose another one on the left.",
-                UnauthorizedAccessException => "Windows doesn't allow saving there. Choose another folder.",
-                _ => "The file couldn't be saved. " + ex.Message,
+                DirectoryNotFoundException => new("NoFolder"),
+                UnauthorizedAccessException => new("NoAccess"),
+                _ => new Phrase("NotSaved", ex.Message),
             }, StatusKind.Bad);
         }
     }
@@ -204,9 +215,9 @@ public sealed class Maker : INotifyPropertyChanged
         Raise(nameof(IsEmpty));
 
         if (payload.Missing is { } missing) Say(missing, StatusKind.Quiet);
-        else if (code is null) Say(HasLogo ? "That's too long for a code with a logo. Shorten it or remove the logo." : "That's too long for one code. Shorten it a bit.", StatusKind.Bad);
-        else if (!QrPicture.IsEasyToScan(ink, ground)) Say("Phones may not read these colors. Use a dark code on a light background.", StatusKind.Bad);
-        else Say("Ready to save", StatusKind.Quiet);
+        else if (code is null) Say(new(HasLogo ? "TooLongWithLogo" : "TooLong"), StatusKind.Bad);
+        else if (!QrPicture.IsEasyToScan(ink, ground)) Say(new("PoorColors"), StatusKind.Bad);
+        else Say(new("Ready"), StatusKind.Quiet);
     }
 
     private string Field([CallerMemberName] string name = "") => fields.GetValueOrDefault(name, "");
@@ -225,6 +236,7 @@ public sealed class Maker : INotifyPropertyChanged
         field = value;
         Raise(name);
         if (name == nameof(Security)) Raise(nameof(NeedsPassword));
+        if (name is nameof(Ink) or nameof(Ground)) Raise(name + "Name");
         Remake();
     }
 

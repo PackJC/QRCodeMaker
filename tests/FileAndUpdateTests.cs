@@ -2,7 +2,7 @@ using QRCodeMaker.Core;
 
 namespace QRCodeMaker.Tests;
 
-public class SmallTests
+public class FileAndUpdateTests
 {
     [Theory]
     [InlineData("", "QR code")]
@@ -10,12 +10,12 @@ public class SmallTests
     [InlineData("example.com/a?b", "QR code example.com a b")]
     [InlineData("two\r\nlines", "QR code two lines")]
     [InlineData("dots...", "QR code dots")]
-    public void File_names_are_ones_windows_accepts(string content, string name) => Assert.Equal(name, FileNames.For(content));
+    public void File_names_are_ones_windows_accepts(string content, string name) => Assert.Equal(name, FileNames.For("QR code", content));
 
     [Fact]
     public void Long_names_are_cut_without_halving_an_emoji()
     {
-        var name = FileNames.For(new string('a', 79) + "😀 more");
+        var name = FileNames.For("QR code", new string('a', 79) + "😀 more");
         Assert.Equal("QR code " + new string('a', 79), name);
     }
 
@@ -36,10 +36,11 @@ public class SmallTests
         {
             var path = Path.Combine(folder, "sub", "settings.json");
             var settings = Settings.Load(path);
-            (settings.FileType, settings.Folder, settings.Dark, settings.Width) = (FileType.Svg, @"C:\Codes", true, 1000);
+            (settings.FileType, settings.Folder, settings.Dark, settings.Language, settings.Width) = (FileType.Svg, @"C:\Codes", true, "ja", 1000);
             settings.Save();
             var again = Settings.Load(path);
-            Assert.Equal((FileType.Svg, @"C:\Codes", true, 1000d), (again.FileType, again.Folder, again.Dark, again.Width));
+            Assert.Equal((FileType.Svg, @"C:\Codes", true, "ja", 1000d), (again.FileType, again.Folder, again.Dark, again.Language, again.Width));
+            Assert.Contains("\"Svg\"", File.ReadAllText(path));
             File.WriteAllText(path, "{ broken");
             Assert.Equal(FileType.Png, Settings.Load(path).FileType);
         }

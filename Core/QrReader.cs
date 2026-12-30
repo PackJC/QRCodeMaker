@@ -17,10 +17,12 @@ public static class QrReader
             AutoRotate = true,
             Options = new DecodingOptions { PossibleFormats = [BarcodeFormat.QR_CODE], TryHarder = true, TryInverted = true },
         };
-        // Photos are often easier to read when they are smaller, because that evens out blur and noise
-        foreach (var side in (int[])[LargestSide, 1200, 600])
+        // Most codes are found at the first size, which is quick to search and evens out noise.
+        // The whole picture helps with small codes, and the smallest size with blurry ones.
+        var longest = Math.Max(picture.PixelWidth, picture.PixelHeight);
+        foreach (var side in (int[])[1200, LargestSide, 600])
         {
-            if (side < LargestSide && Math.Max(picture.PixelWidth, picture.PixelHeight) <= side) continue;
+            if (side < LargestSide && longest <= side) continue;
             var pixels = new FormatConvertedBitmap(Pictures.Fit(picture, side), PixelFormats.Bgra32, null, 0);
             var (width, height) = (pixels.PixelWidth, pixels.PixelHeight);
             var bytes = new byte[width * height * 4];

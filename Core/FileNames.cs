@@ -7,8 +7,8 @@ public static class FileNames
     private const int MaxLength = 80;
     private static readonly HashSet<char> Invalid = [.. Path.GetInvalidFileNameChars()];
 
-    /// <summary>Turns what a code holds into a name Windows accepts.</summary>
-    public static string For(string content)
+    /// <summary>Turns what a code holds into a name Windows accepts, after a fixed start.</summary>
+    public static string For(string start, string content)
     {
         var name = new StringBuilder();
         foreach (var c in content) name.Append(Invalid.Contains(c) || char.IsControl(c) ? ' ' : c);
@@ -21,7 +21,7 @@ public static class FileNames
             clean = clean[..end];
         }
         clean = clean.Trim(' ', '.');
-        return clean.Length == 0 ? "QR code" : "QR code " + clean;
+        return clean.Length == 0 ? start : $"{start} {clean}";
     }
 
     /// <summary>Saves into the folder without ever replacing a file that is already there.</summary>

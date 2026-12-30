@@ -4,25 +4,28 @@ using System.Text;
 namespace QRCodeMaker.Core;
 
 /// <summary>What goes into a code: the text itself and a name for its file, or what still has to be filled in.</summary>
-public sealed record Payload(string? Text, string Name, string? Missing = null)
+public sealed record Payload(string? Text, string Name, Phrase? Missing = null)
 {
-    private static Payload Need(string what) => new(null, "", what);
+    public const string ExampleCoordinates = "35.6532, -83.5070";
+
+    private static Payload Need(string key, params object?[] values) => new(null, "", new Phrase(key, values));
+    private static string Named(string kind, string value) => $"{Texts.Now[kind]} {value}";
 
     public static Payload FromText(string text)
     {
-        if (string.IsNullOrWhiteSpace(text)) return Need("Type something to make a code");
+        if (string.IsNullOrWhiteSpace(text)) return Need("NeedText");
         // A Wi-Fi code holds the password, which must not end up in a file name
-        var name = text.TrimStart().StartsWith("WIFI:", StringComparison.OrdinalIgnoreCase) ? "Wi-Fi" : WithoutScheme(text.Trim());
+        var name = text.TrimStart().StartsWith("WIFI:", StringComparison.OrdinalIgnoreCase) ? Texts.Now["Wifi"] : WithoutScheme(text.Trim());
         return new(text, name);
     }
 
     public static Payload Wifi(string network, string password, WifiSecurity security, bool hidden)
     {
-        if (network.Length == 0) return Need("Type the network's name");
+        if (network.Length == 0) return Need("NeedNetwork");
         var open = security == WifiSecurity.None;
-        if (!open && password.Length == 0) return Need("Type the network's password");
+        if (!open && password.Length == 0) return Need("NeedPassword");
         var kind = security switch { WifiSecurity.Wpa => "WPA", WifiSecurity.Wep => "WEP", _ => "nopass" };
-        return new($"WIFI:T:{kind};S:{Escape(network)};{(open ? "" : $"P:{Escape(password)};")}{(hidden ? "H:true;" : "")};", "Wi-Fi " + network);
+        return new($"WIFI:T:{kind};S:{Escape(network)};{(open ? "" : $"P:{Escape(password)};")}{(hidden ? "H:true;" : "")};", Named("Wifi", network));
 
         static string Escape(string value) => Backslash(value, "\\;,:\"");
     }
@@ -32,7 +35,7 @@ public sealed record Payload(string? Text, string Name, string? Missing = null)
         (first, last, phone, email, company) = (first.Trim(), last.Trim(), phone.Trim(), email.Trim(), company.Trim());
         var name = $"{first} {last}".Trim();
         if (name.Length == 0) name = company;
-        if (name.Length == 0) return Need("Type a name");
+        if (name.Length == 0) return Need("NeedName");
 
         var card = new List<string> { "BEGIN:VCARD", "VERSION:3.0", $"N:{EscapeLine(last)};{EscapeLine(first)};;;", "FN:" + EscapeLine(name) };
         if (company.Length > 0) card.Add("ORG:" + EscapeLine(company));
@@ -45,53 +48,53 @@ public sealed record Payload(string? Text, string Name, string? Missing = null)
     public static Payload Email(string to, string subject, string body)
     {
         to = to.Trim();
-        if (to.Length == 0) return Need("Type an email address");
-        if (to.IndexOf('@') is not (> 0 and var at) || at == to.Length - 1 || to.Any(char.IsWhiteSpace)) return Need("That email address isn't complete");
+        if (to.Length == 0) return Need("NeedEmail");
+        if (to.IndexOf('@') is not (> 0 and var at) || at == to.Length - 1 || to.Any(char.IsWhiteSpace)) return Need("BadEmail");
         var extras = new List<string>();
         if (subject.Length > 0) extras.Add("subject=" + Uri.EscapeDataString(subject));
         if (body.Length > 0) extras.Add("body=" + Uri.EscapeDataString(body.ReplaceLineEndings("\r\n")));
         var address = Uri.EscapeDataString(to).Replace("%40", "@");
-        return new($"mailto:{address}{(extras.Count > 0 ? "?" + string.Join('&', extras) : "")}", "Email " + to);
+        return new($"mailto:{address}{(extras.Count > 0 ? "?" + string.Join('&', extras) : "")}", Named("Email", to));
     }
 
     public static Payload Phone(string number) =>
-        number.Trim().Length == 0 ? Need("Type a phone number")
-        : Dialled(number) is { } clean ? new("TEL:" + clean, "Call " + clean)
-        : Need("That phone number isn't clear");
+        number.Trim().Length == 0 ? Need("NeedPhone")
+        : Dialled(number) is { } clean ? new("TEL:" + clean, Named("Phone", clean))
+        : Need("BadPhone");
 
     public static Payload Message(string number, string message) =>
-        number.Trim().Length == 0 ? Need("Type a phone number")
-        : Dialled(number) is { } clean ? new($"SMSTO:{clean}:{message}", "Message " + clean)
-        : Need("That phone number isn't clear");
+        number.Trim().Length == 0 ? Need("NeedPhone")
+        : Dialled(number) is { } clean ? new($"SMSTO:{clean}:{message}", Named("Message", clean))
+        : Need("BadPhone");
 
     public static Payload Event(string title, string startDate, string startTime, string endDate, string endTime, string place, string notes, CultureInfo culture)
     {
         title = title.Trim();
-        if (title.Length == 0) return Need("Type the event's name");
-        if (startDate.Trim().Length == 0) return Need("Type the day it starts");
-        if (!TryDay(startDate, culture, out var firstDay)) return Need($"Write the start day like {Example(culture)}");
-        if (!TryTime(startTime, culture, out var from)) return Need($"Write the start time like {ExampleTime(culture)}");
+        if (title.Length == 0) return Need("NeedEvent");
+        if (startDate.Trim().Length == 0) return Need("NeedStartDay");
+        if (!TryDay(startDate, culture, out var firstDay)) return Need("BadStartDay", ExampleDay(culture));
+        if (!TryTime(startTime, culture, out var from)) return Need("BadStartTime", ExampleTime(culture));
         var lastDay = firstDay;
-        if (endDate.Trim().Length > 0 && !TryDay(endDate, culture, out lastDay)) return Need($"Write the end day like {Example(culture)}");
-        if (!TryTime(endTime, culture, out var to)) return Need($"Write the end time like {ExampleTime(culture)}");
-        if (from is null && to is not null) return Need("Type the time it starts");
+        if (endDate.Trim().Length > 0 && !TryDay(endDate, culture, out lastDay)) return Need("BadEndDay", ExampleDay(culture));
+        if (!TryTime(endTime, culture, out var to)) return Need("BadEndTime", ExampleTime(culture));
+        if (from is null && to is not null) return Need("NeedStartTime");
 
         var lines = new List<string> { "BEGIN:VEVENT", "SUMMARY:" + EscapeLine(title) };
         if (from is { } start)
         {
             var begins = firstDay.ToDateTime(start);
             lines.Add("DTSTART:" + Stamp(begins));
-            if (to is null && lastDay != firstDay) return Need("Type the time it ends");
+            if (to is null && lastDay != firstDay) return Need("NeedEndTime");
             if (to is { } end)
             {
                 var ends = lastDay.ToDateTime(end);
-                if (ends < begins) return Need("It ends before it starts");
+                if (ends < begins) return Need("EndsTooEarly");
                 lines.Add("DTEND:" + Stamp(ends));
             }
         }
         else
         {
-            if (lastDay < firstDay) return Need("It ends before it starts");
+            if (lastDay < firstDay) return Need("EndsTooEarly");
             // Whole days. The end is the first day after it, as calendars expect
             lines.Add("DTSTART;VALUE=DATE:" + Day(firstDay));
             lines.Add("DTEND;VALUE=DATE:" + Day(lastDay == DateOnly.MaxValue ? lastDay : lastDay.AddDays(1)));
@@ -107,13 +110,13 @@ public sealed record Payload(string? Text, string Name, string? Missing = null)
 
     public static Payload Location(string coordinates)
     {
-        if (coordinates.Trim().Length == 0) return Need("Type the coordinates");
+        if (coordinates.Trim().Length == 0) return Need("NeedCoordinates");
         var parts = coordinates.Trim().Trim('(', ')').Split([',', ' ', ';'], StringSplitOptions.RemoveEmptyEntries);
         if (parts.Length != 2 || !TryDegrees(parts[0], 90, out var latitude) || !TryDegrees(parts[1], 180, out var longitude))
         {
-            return Need("Write the coordinates like 35.6532, -83.5070");
+            return Need("BadCoordinates", ExampleCoordinates);
         }
-        return new($"geo:{latitude},{longitude}", $"Location {latitude}, {longitude}");
+        return new($"geo:{latitude},{longitude}", Named("Location", $"{latitude}, {longitude}"));
 
         static bool TryDegrees(string text, double most, out string clean)
         {
@@ -123,7 +126,7 @@ public sealed record Payload(string? Text, string Name, string? Missing = null)
         }
     }
 
-    public static string Example(CultureInfo culture) => new DateOnly(DateTime.Today.Year, 12, 31).ToString("d", culture);
+    public static string ExampleDay(CultureInfo culture) => new DateOnly(DateTime.Today.Year, 12, 31).ToString("d", culture);
     public static string ExampleTime(CultureInfo culture) => new TimeOnly(18, 30).ToString("t", culture);
 
     private static bool TryDay(string text, CultureInfo culture, out DateOnly day) =>

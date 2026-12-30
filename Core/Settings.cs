@@ -7,11 +7,11 @@ namespace QRCodeMaker.Core;
 /// <summary>What the app remembers between visits, kept in a small text file. What you put in a code is never kept.</summary>
 public sealed class Settings
 {
-    private static readonly JsonSerializerOptions Format = new() { WriteIndented = true, Converters = { new JsonStringEnumConverter() } };
-
     public FileType FileType { get; set; } = FileType.Png;
     public string Folder { get; set; } = Environment.GetFolderPath(Environment.SpecialFolder.MyPictures);
     public bool Dark { get; set; } = WindowsUsesDark();
+    /// <summary>Null follows Windows.</summary>
+    public string? Language { get; set; }
     public double Width { get; set; } = 960;
     public double Height { get; set; } = 660;
 
@@ -25,7 +25,7 @@ public sealed class Settings
     {
         try
         {
-            if (File.Exists(path) && JsonSerializer.Deserialize<Settings>(File.ReadAllText(path), Format) is { } saved)
+            if (File.Exists(path) && JsonSerializer.Deserialize(File.ReadAllText(path), JsonFormat.Default.Settings) is { } saved)
             {
                 return new Settings
                 {
@@ -33,6 +33,7 @@ public sealed class Settings
                     FileType = Enum.IsDefined(saved.FileType) ? saved.FileType : FileType.Png,
                     Folder = string.IsNullOrWhiteSpace(saved.Folder) ? new Settings().Folder : saved.Folder,
                     Dark = saved.Dark,
+                    Language = saved.Language,
                     Width = double.IsFinite(saved.Width) ? saved.Width : 960,
                     Height = double.IsFinite(saved.Height) ? saved.Height : 660,
                 };
@@ -51,10 +52,11 @@ public sealed class Settings
         try
         {
             Directory.CreateDirectory(System.IO.Path.GetDirectoryName(Path)!);
-            File.WriteAllText(Path, JsonSerializer.Serialize(this, Format));
+            File.WriteAllText(Path, JsonSerializer.Serialize(this, JsonFormat.Default.Settings));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
+            // The app works without them too, and asks nothing of the user
         }
     }
 

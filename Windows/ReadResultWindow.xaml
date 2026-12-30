@@ -1,0 +1,22 @@
+<local:AppWindow x:Class="QRCodeMaker.Windows.ReadResultWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:QRCodeMaker.Windows"
+                 Title="{local:Text CodeSays}"
+                 Width="520" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <Grid>
+        <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+        <Border Background="{DynamicResource Side}" BorderBrush="{DynamicResource SideLine}" BorderThickness="0,0,0,1" Padding="28,26,28,26">
+            <StackPanel>
+                <TextBlock Text="{local:Text CodeSays}" Margin="0,0,32,0" FontFamily="{DynamicResource TitleFont}" FontSize="20" FontWeight="Bold" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1" />
+                <TextBox x:Name="FoundText" Style="{StaticResource LinesBox}" Margin="0,14,0,0" MinHeight="64" MaxHeight="300" IsReadOnly="True" IsReadOnlyCaretVisible="True" AutomationProperties.Name="{local:Text CodeSaysName}" />
+                <Button x:Name="LinkButton" Style="{StaticResource LinkButton}" Margin="-4,8,0,-8" HorizontalAlignment="Left" Content="{local:Text OpenLink}" Click="LinkClick" Visibility="Collapsed" />
+            </StackPanel>
+        </Border>
+        <Button HorizontalAlignment="Right" VerticalAlignment="Top" Style="{StaticResource CloseButton}" IsCancel="True" Click="CloseClick" AutomationProperties.Name="{local:Text Close}"><Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" /></Button>
+        <StackPanel Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" Margin="28,20,28,22">
+            <Button Style="{StaticResource LineButton}" Content="{local:Text MakeNew}" Click="UseClick" ToolTip="{local:Text MakeNewTip}" AutomationProperties.HelpText="{local:Text MakeNewTip}" />
+            <Button x:Name="CopyButton" Style="{StaticResource StrongButton}" Height="44" Margin="10,0,0,0" Content="{local:Text CopyText}" IsDefault="True" Click="CopyClick" />
+        </StackPanel>
+    </Grid>
+</local:AppWindow>

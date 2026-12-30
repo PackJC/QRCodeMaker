@@ -114,7 +114,7 @@ public sealed class MakerTests : IDisposable
     public void Colors_and_logo_end_up_in_the_file()
     {
         var logo = Path.Combine(folder, "logo.png");
-        var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(CodeTests.Logo(80, 80)) } };
+        var encoder = new PngBitmapEncoder { Frames = { BitmapFrame.Create(QrCodeTests.Logo(80, 80)) } };
         using (var file = File.Create(logo)) encoder.Save(file);
         maker.Text = "https://example.com";
         (maker.Ink, maker.Ground) = (Colors.Navy, Colors.Ivory);
@@ -159,6 +159,18 @@ public sealed class MakerTests : IDisposable
         Assert.Equal((Colors.Black, Colors.White, false, WifiSecurity.Wpa), (maker.Ink, maker.Ground, maker.Hidden, maker.Security));
         Assert.True(maker.IsEmpty);
         Assert.Equal(folder, maker.Folder);
+    }
+
+    [Fact]
+    public void Changing_the_language_keeps_what_was_filled_in()
+    {
+        maker.Text = "https://example.com/b";
+        maker.Save();
+        var (code, saved) = (maker.Picture, maker.SavedFile);
+        maker.ShowAgain();
+        Assert.Same(code, maker.Picture);
+        Assert.Equal(saved, maker.SavedFile);
+        Assert.Equal("https://example.com/b", maker.Text);
     }
 
     [Fact]

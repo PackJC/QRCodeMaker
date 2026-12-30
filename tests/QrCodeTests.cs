@@ -6,7 +6,7 @@ using QRCodeMaker.Core;
 
 namespace QRCodeMaker.Tests;
 
-public class CodeTests
+public class QrCodeTests
 {
     internal static BitmapSource Open(byte[] file)
     {
@@ -80,6 +80,23 @@ public class CodeTests
             for (var x = 0; x < picture.PixelWidth; x++)
             {
                 Assert.Equal(code.IsDark(x / 20, y / 20) ? 0 : 255, pixels[(y * picture.PixelWidth + x) * 4]);
+            }
+        }
+    }
+
+    [Fact]
+    public void A_logo_leaves_the_rest_of_the_picture_as_sharp()
+    {
+        var code = QrCode.TryMake("sharp", true)!;
+        var picture = new QrPicture(code, Colors.Navy, Colors.Ivory, Logo(90, 90)).ToBitmap();
+        var pixels = new byte[picture.PixelWidth * picture.PixelHeight * 4];
+        new FormatConvertedBitmap(picture, PixelFormats.Bgr32, null, 0).CopyPixels(pixels, picture.PixelWidth * 4, 0);
+        for (var y = 0; y < picture.PixelHeight / 3; y++) // above the logo
+        {
+            for (var x = 0; x < picture.PixelWidth; x++)
+            {
+                var at = (y * picture.PixelWidth + x) * 4;
+                Assert.Equal(code.IsDark(x / 20, y / 20) ? Colors.Navy : Colors.Ivory, Color.FromRgb(pixels[at + 2], pixels[at + 1], pixels[at]));
             }
         }
     }

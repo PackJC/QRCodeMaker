@@ -18,6 +18,8 @@ public partial class MainWindow : AppWindow
 {
     private readonly Maker maker;
     private string lastStatus = "";
+    // The buttons stay on meanwhile, because turning one off would take the keyboard focus away from it
+    private bool isReading, isChecking;
 
     public MainWindow(Maker maker)
     {
@@ -32,7 +34,7 @@ public partial class MainWindow : AppWindow
         PreviewDrop += DropPicture;
         // A maximized window reaches a few pixels past the edges of the screen
         StateChanged += (_, _) => Root.Margin = new Thickness(WindowState == WindowState.Maximized ? 7 : 0);
-        maker.PropertyChanged += (_, _) => AnnounceStatus();
+        maker.PropertyChanged += (_, change) => { if (change.PropertyName is nameof(Maker.StatusText) or "") AnnounceStatus(); };
         ShowTheme();
     }
 
@@ -44,10 +46,10 @@ public partial class MainWindow : AppWindow
     {
         var picker = new SaveFileDialog
         {
-            Title = "Save the QR code",
+            Title = Texts.Of("SaveAsTitle"),
             FileName = maker.SuggestedName,
             InitialDirectory = Directory.Exists(maker.Folder) ? maker.Folder : "",
-            Filter = "PNG picture|*.png|SVG drawing|*.svg|JPG picture|*.jpg",
+            Filter = "PNG|*.png|SVG|*.svg|JPG|*.jpg",
             FilterIndex = (int)maker.FileType + 1,
             DefaultExt = maker.FileType.Extension(),
         };
@@ -57,8 +59,8 @@ public partial class MainWindow : AppWindow
     private void CopyClick(object sender, RoutedEventArgs e)
     {
         if (maker.Picture is null) return;
-        if (TryClipboard(() => Clipboard.SetImage(maker.Picture.ToBitmap()))) maker.Say("Copied. Paste it where you need it.", StatusKind.Good);
-        else maker.Say("Another program is using the clipboard. Try again.", StatusKind.Bad);
+        if (TryClipboard(() => Clipboard.SetImage(maker.Picture.ToBitmap()))) maker.Say(new("PictureCopied"), StatusKind.Good);
+        else maker.Say(new("ClipboardBusy"), StatusKind.Bad);
     }
 
     private void ClearClick(object sender, RoutedEventArgs e) => maker.Clear();
@@ -67,14 +69,14 @@ public partial class MainWindow : AppWindow
     {
         var folder = Path.GetDirectoryName(maker.SavedFile);
         if (Directory.Exists(folder)) Process.Start(new ProcessStartInfo(folder) { UseShellExecute = true });
-        else MessageWindow.Show(this, "That folder is gone", $"{folder} doesn't exist anymore.", "OK");
+        else MessageWindow.Show(this, Texts.Of("FolderGoneTitle"), Texts.Of("FolderGoneText", folder), Texts.Of("Ok"));
     }
 
     // Settings
 
     private void FolderClick(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFolderDialog { Title = "Choose where to save", InitialDirectory = Directory.Exists(maker.Folder) ? maker.Folder : "" };
+        var picker = new OpenFolderDialog { Title = Texts.Of("ChooseFolder"), InitialDirectory = Directory.Exists(maker.Folder) ? maker.Folder : "" };
         if (picker.ShowDialog(this) == true) maker.ChooseFolder(picker.FolderName);
     }
 
@@ -88,7 +90,7 @@ public partial class MainWindow : AppWindow
             maker.RemoveLogo();
             return;
         }
-        var picker = new OpenFileDialog { Title = "Choose a logo", Filter = Pictures.FileFilter };
+        var picker = new OpenFileDialog { Title = Texts.Of("ChooseLogo"), Filter = Pictures.FileFilter };
         if (picker.ShowDialog(this) != true) return;
         try
         {
@@ -96,7 +98,7 @@ public partial class MainWindow : AppWindow
         }
         catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException)
         {
-            MessageWindow.Show(this, "Couldn't open that picture", ex.Message, "OK");
+            MessageWindow.Show(this, Texts.Of("BadPictureTitle"), ex.Message, Texts.Of("Ok"));
         }
     }
 
@@ -104,14 +106,14 @@ public partial class MainWindow : AppWindow
 
     private async void ReadClick(object sender, RoutedEventArgs e)
     {
-        var picker = new OpenFileDialog { Title = "Choose a picture of a QR code", Filter = Pictures.FileFilter };
+        var picker = new OpenFileDialog { Title = Texts.Of("ChoosePicture"), Filter = Pictures.FileFilter };
         if (picker.ShowDialog(this) == true) await ReadAsync(() => Pictures.Load(picker.FileName, QrReader.LargestSide));
     }
 
     private void DragPicture(object sender, DragEventArgs e)
     {
         if (!e.Data.GetDataPresent(DataFormats.FileDrop)) return;
-        e.Effects = ReadButton.IsEnabled ? DragDropEffects.Copy : DragDropEffects.None;
+        e.Effects = isReading ? DragDropEffects.None : DragDropEffects.Copy;
         e.Handled = true;
     }
 
@@ -158,9 +160,9 @@ public partial class MainWindow : AppWindow
 
     private async Task ReadAsync(Func<BitmapSource> open)
     {
-        if (!ReadButton.IsEnabled) return;
-        ReadButton.IsEnabled = false;
-        ReadText.Text = "Reading…";
+        if (isReading) return;
+        isReading = true;
+        TextExtension.Set(ReadText, TextBlock.TextProperty, "Reading");
         string? found = null, problem = null;
         try
         {
@@ -172,16 +174,18 @@ public partial class MainWindow : AppWindow
         }
         finally
         {
-            ReadText.Text = "Read a QR code";
-            ReadButton.IsEnabled = true;
+            TextExtension.Set(ReadText, TextBlock.TextProperty, "ReadCode");
+            isReading = false;
         }
 
-        if (problem is not null) MessageWindow.Show(this, "Couldn't open that picture", problem, "OK");
-        else if (found is null) MessageWindow.Show(this, "No QR code found", "Try a sharper picture with the whole code in it.", "OK");
-        else if (ReadWindow.Show(this, found))
+        if (problem is not null) MessageWindow.Show(this, Texts.Of("BadPictureTitle"), problem, Texts.Of("Ok"));
+        else if (found is null) MessageWindow.Show(this, Texts.Of("NoCodeTitle"), Texts.Of("NoCodeText"), Texts.Of("Ok"));
+        else if (ReadResultWindow.Show(this, found))
         {
             maker.Kind = ContentKind.Text;
             maker.Text = found;
+            UpdateLayout(); // the box may have been hidden until now
+            Forms.MoveFocus(new TraversalRequest(FocusNavigationDirection.First));
         }
     }
 
@@ -209,35 +213,82 @@ public partial class MainWindow : AppWindow
         ShowTheme();
     }
 
-    private void ShowTheme()
+    private void LanguageClick(object sender, RoutedEventArgs e)
     {
-        ThemeText.Text = maker.Settings.Dark ? "Light mode" : "Dark mode";
+        LanguageChoices.ItemsSource ??= Texts.Languages;
+        LanguageList.IsOpen = true;
+    }
+
+    private void LanguageListOpened(object? sender, EventArgs e)
+    {
+        LanguageChoices.UpdateLayout();
+        for (var i = 0; i < Texts.Languages.Count; i++)
+        {
+            var choice = (RadioButton)VisualTreeHelper.GetChild(LanguageChoices.ItemContainerGenerator.ContainerFromIndex(i), 0);
+            choice.IsChecked = Texts.Languages[i].Code == Texts.Now.Code;
+            if (choice.IsChecked == true) choice.Focus();
+        }
+    }
+
+    private void LanguageListKeyDown(object sender, KeyEventArgs e)
+    {
+        if (e.Key != Key.Escape) return;
+        CloseLanguageList();
+        e.Handled = true;
+    }
+
+    // Screen readers choose without a click, so this listens to the choice itself
+    private void LanguageChosen(object sender, RoutedEventArgs e)
+    {
+        var chosen = ((Language)((FrameworkElement)sender).DataContext).Code;
+        if (chosen == Texts.Now.Code) return; // only the list marking the current language as it opens
+        maker.Settings.Language = chosen;
+        maker.Settings.Save();
+        App.UseLanguage(chosen);
+        FollowLanguage();
+        maker.ShowAgain();
+        CloseLanguageList();
+    }
+
+    private void LanguageClicked(object sender, RoutedEventArgs e) => CloseLanguageList();
+
+    private void CloseLanguageList()
+    {
+        LanguageList.IsOpen = false;
+        LanguageButton.Focus();
+    }
+
+    internal void ShowTheme()
+    {
+        ThemeButton.Visibility = SystemParameters.HighContrast ? Visibility.Collapsed : Visibility.Visible; // Windows picks the colors then
+        TextExtension.Set(ThemeText, TextBlock.TextProperty, maker.Settings.Dark ? "LightMode" : "DarkMode");
         ThemeIcon.Data = (Geometry)FindResource(maker.Settings.Dark ? "IconSun" : "IconMoon");
     }
 
     private async void UpdateClick(object sender, RoutedEventArgs e)
     {
-        UpdateButton.IsEnabled = false;
-        UpdateText.Text = "Checking…";
+        if (isChecking) return;
+        isChecking = true;
+        TextExtension.Set(UpdateText, TextBlock.TextProperty, "Checking");
         try
         {
             if (await Updates.FindNewerAsync() is { } newer)
             {
-                if (MessageWindow.Show(this, $"Version {newer} is ready", "You can download it from the project's page on GitHub.", "Open the page", "Not now"))
+                if (MessageWindow.Show(this, Texts.Of("UpdateTitle", newer), Texts.Of("UpdateText"), Texts.Of("OpenPage"), Texts.Of("NotNow")))
                 {
                     OpenPage(Updates.ProjectPage + "/releases/latest");
                 }
             }
-            else MessageWindow.Show(this, "You're up to date", $"Version {Updates.Current.ToString(3)} is the newest one.", "OK");
+            else MessageWindow.Show(this, Texts.Of("UpToDateTitle"), Texts.Of("UpToDateText", Updates.Current.ToString(3)), Texts.Of("Ok"));
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or KeyNotFoundException)
         {
-            MessageWindow.Show(this, "Couldn't check for updates", "GitHub didn't answer. Check your internet connection and try again.", "OK");
+            MessageWindow.Show(this, Texts.Of("UpdateFailedTitle"), Texts.Of("UpdateFailedText"), Texts.Of("Ok"));
         }
         finally
         {
-            UpdateText.Text = "Check for updates";
-            UpdateButton.IsEnabled = true;
+            TextExtension.Set(UpdateText, TextBlock.TextProperty, "CheckUpdates");
+            isChecking = false;
         }
     }
 
@@ -259,8 +310,8 @@ public partial class MainWindow : AppWindow
     protected override void OnClosing(CancelEventArgs e)
     {
         base.OnClosing(e);
-        maker.Settings.Width = RestoreBounds is { IsEmpty: false } size ? size.Width : Width;
-        maker.Settings.Height = RestoreBounds is { IsEmpty: false } same ? same.Height : Height;
+        var size = RestoreBounds is { IsEmpty: false } normal ? normal.Size : new Size(Width, Height);
+        (maker.Settings.Width, maker.Settings.Height) = (size.Width, size.Height);
         maker.Settings.Save();
     }
 }

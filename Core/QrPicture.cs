@@ -42,21 +42,47 @@ public sealed class QrPicture
     /// <summary>Phones look for dark squares on a light ground, and need a clear difference between the two.</summary>
     public static bool IsEasyToScan(Color ink, Color ground) => (Brightness(ground) + 0.05) / (Brightness(ink) + 0.05) >= 3;
 
-    public byte[] ToFile(FileType type) => type == FileType.Svg
-        ? new UTF8Encoding(false).GetBytes(ToSvg())
-        : Encode(ToBitmap(), type == FileType.Jpg ? new JpegBitmapEncoder { QualityLevel = 95 } : new PngBitmapEncoder());
-
-    public BitmapSource ToBitmap()
+    public byte[] ToFile(FileType type) => type switch
     {
-        var pixels = code.Size * PixelsPerSquare;
+        FileType.Svg => new UTF8Encoding(false).GetBytes(ToSvg()),
+        FileType.Jpg => Encode(ToBitmap(), new JpegBitmapEncoder { QualityLevel = 95 }),
+        _ => logo is null ? code.ToPng(PixelsPerSquare, ink, ground) : Encode(ToBitmap(), new PngBitmapEncoder()),
+    };
+
+    public BitmapSource ToBitmap() => logo is null ? Squares() : AddLogo(Squares(), logo);
+
+    // Two colors need one bit per pixel. That is much faster than drawing the squares
+    private BitmapSource Squares()
+    {
+        var side = code.Size * PixelsPerSquare;
+        var stride = (side + 7) / 8;
+        var pixels = new byte[stride * side];
+        foreach (var bar in bars)
+        {
+            var line = pixels.AsSpan(bar.Y * PixelsPerSquare * stride, stride);
+            for (var x = bar.X * PixelsPerSquare; x < (bar.X + bar.Width) * PixelsPerSquare; x++) line[x >> 3] |= (byte)(0x80 >> (x & 7));
+        }
+        for (var y = 0; y < side; y += PixelsPerSquare)
+        {
+            var line = pixels.AsSpan(y * stride, stride);
+            for (var copy = 1; copy < PixelsPerSquare; copy++) line.CopyTo(pixels.AsSpan((y + copy) * stride, stride));
+        }
+        var picture = BitmapSource.Create(side, side, 96, 96, PixelFormats.Indexed1, new BitmapPalette([ground, ink]), pixels, stride);
+        picture.Freeze();
+        return picture;
+    }
+
+    private BitmapSource AddLogo(BitmapSource squares, BitmapSource logo)
+    {
         var visual = new DrawingVisual();
         RenderOptions.SetBitmapScalingMode(visual, BitmapScalingMode.HighQuality);
         using (var context = visual.RenderOpen())
         {
+            context.DrawImage(squares, new Rect(0, 0, squares.PixelWidth, squares.PixelHeight));
             context.PushTransform(new ScaleTransform(PixelsPerSquare, PixelsPerSquare));
-            context.DrawDrawing(Drawing);
+            context.DrawImage(logo, logoPlace);
         }
-        var picture = new RenderTargetBitmap(pixels, pixels, 96, 96, PixelFormats.Pbgra32);
+        var picture = new RenderTargetBitmap(squares.PixelWidth, squares.PixelHeight, 96, 96, PixelFormats.Pbgra32);
         picture.Render(visual);
         // Without see-through pixels, which some programs show as black
         var solid = new FormatConvertedBitmap(picture, PixelFormats.Bgr24, null, 0);
@@ -124,7 +150,7 @@ public sealed class QrPicture
         return file.ToArray();
     }
 
-    private static string Hex(Color color) => $"#{color.R:x2}{color.G:x2}{color.B:x2}";
+    internal static string Hex(Color color) => $"#{color.R:x2}{color.G:x2}{color.B:x2}";
 
     private static double Brightness(Color color)
     {

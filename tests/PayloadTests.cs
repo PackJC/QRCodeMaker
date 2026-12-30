@@ -108,16 +108,18 @@ public class PayloadTests
     }
 
     [Fact]
-    public void Event_that_cannot_be_right_makes_no_code()
+    public void Event_that_cannot_be_right_makes_no_code_and_says_why()
     {
-        Assert.Null(Event(title: "").Text);
-        Assert.Null(Event(startDate: "").Text);
-        Assert.Null(Event(startDate: "soon").Text);
-        Assert.Null(Event(startTime: "late").Text);
-        Assert.Null(Event(endTime: "5:00 PM").Text);
-        Assert.Null(Event(endDate: "12/30/2026").Text);
-        Assert.Null(Event(startTime: "6:00 PM", endTime: "5:00 PM").Text);
-        Assert.Null(Event(startTime: "6:00 PM", endDate: "1/1/2027").Text);
+        Assert.Equal("NeedEvent", Event(title: "").Missing?.Key);
+        Assert.Equal("NeedStartDay", Event(startDate: "").Missing?.Key);
+        Assert.Equal("Write the start day like 12/31/" + DateTime.Today.Year, Event(startDate: "soon").Missing?.ToString());
+        Assert.Equal("BadStartTime", Event(startTime: "late").Missing?.Key);
+        Assert.Equal("BadEndDay", Event(endDate: "later").Missing?.Key);
+        Assert.Equal("BadEndTime", Event(startTime: "6:00 PM", endTime: "late").Missing?.Key);
+        Assert.Equal("NeedStartTime", Event(endTime: "5:00 PM").Missing?.Key);
+        Assert.Equal("EndsTooEarly", Event(endDate: "12/30/2026").Missing?.Key);
+        Assert.Equal("EndsTooEarly", Event(startTime: "6:00 PM", endTime: "5:00 PM").Missing?.Key);
+        Assert.Equal("NeedEndTime", Event(startTime: "6:00 PM", endDate: "1/1/2027").Missing?.Key);
     }
 
     [Theory]

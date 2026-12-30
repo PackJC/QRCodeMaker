@@ -1,78 +1,39 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net6.0-windows10.0.22621.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
-    <UseWindowsForms>true</UseWindowsForms>
+    <UseWPF>true</UseWPF>
     <ImplicitUsings>enable</ImplicitUsings>
-    <ApplicationIcon>qr-code-fill.ico</ApplicationIcon>
-    <NeutralLanguage>en</NeutralLanguage>
-    <RepositoryType>git</RepositoryType>
+    <ApplicationIcon>icon.ico</ApplicationIcon>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>2.0.0</Version>
     <Company>Smoky Mountain Software</Company>
-    <Description>A convenient and interactive interface to create and read customized QR codes directly from their desktop. The application's core functionality centers around generating QR codes that encode various types of information, such as URLs, text messages, contact information, or any other string data.
-Source Code: https://github.com/PackJC/QRCodeMaker
-</Description>
-    <Copyright>Johnny Pack © 2024</Copyright>
-    <PackageProjectUrl>https://github.com/PackJC/QRCodeMaker</PackageProjectUrl>
-    <PackageIcon>qr-code-fill.png</PackageIcon>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <RepositoryUrl>https://github.com/PackJC/QRCodeMaker</RepositoryUrl>
-    <AssemblyVersion>1.0.0.3</AssemblyVersion>
-    <FileVersion>1.0.0.3</FileVersion>
-    <Version>1.0.0.3</Version>
+    <Authors>Johnny Pack</Authors>
     <Product>QR Code Maker</Product>
-    <Authors>PackJC</Authors>
-    <Title>QR Code Maker</Title>
+    <AssemblyTitle>QR Code Maker</AssemblyTitle>
+    <Description>Makes and reads QR codes for links, Wi-Fi, contacts and more, with your own colors and logo.</Description>
+    <NeutralLanguage>en-US</NeutralLanguage>
+    <PackageProjectUrl>https://github.com/PackJC/QRCodeMaker</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/PackJC/QRCodeMaker</RepositoryUrl>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    <Copyright>Smoky Mountain Software © 2024-2026</Copyright>
+    <DefaultItemExcludes>$(DefaultItemExcludes);tests\**</DefaultItemExcludes>
   </PropertyGroup>
 
   <ItemGroup>
-    <Content Include="qr-code-fill.ico" />
+    <Using Include="System.IO" />
+    <Resource Include="icon.ico" />
+    <Resource Include="Images\icon.png" />
+    <Resource Include="Images\smoky-mountain-software.png" />
+    <InternalsVisibleTo Include="QRCodeMaker.Tests" />
   </ItemGroup>
 
   <ItemGroup>
-    <None Include="..\..\..\Desktop\qr-code-fill.png">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
-  </ItemGroup>
-
-  <ItemGroup>
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
-    <PackageReference Include="QRCoder" Version="1.5.1" />
-    <PackageReference Include="ZXing.Net" Version="0.16.9" />
-    <PackageReference Include="ZXing.Net.Bindings.Windows.Compatibility" Version="0.16.12" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Compile Update="Properties\Resources.Designer.cs">
-      <DesignTime>True</DesignTime>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Resources.resx</DependentUpon>
-    </Compile>
-    <Compile Update="Properties\Settings.Designer.cs">
-      <DesignTimeSharedInput>True</DesignTimeSharedInput>
-      <AutoGen>True</AutoGen>
-      <DependentUpon>Settings.settings</DependentUpon>
-    </Compile>
-  </ItemGroup>
-
-  <ItemGroup>
-    <EmbeddedResource Update="Properties\Resources.resx">
-      <Generator>ResXFileCodeGenerator</Generator>
-      <LastGenOutput>Resources.Designer.cs</LastGenOutput>
-    </EmbeddedResource>
-  </ItemGroup>
-
-  <ItemGroup>
-    <None Update="Properties\Settings.settings">
-      <Generator>SettingsSingleFileGenerator</Generator>
-      <LastGenOutput>Settings.Designer.cs</LastGenOutput>
-    </None>
-    <None Update="README.md">
-      <Pack>True</Pack>
-      <PackagePath>\</PackagePath>
-    </None>
+    <PackageReference Include="QRCoder" Version="1.10.0" />
+    <PackageReference Include="ZXing.Net" Version="0.16.11" />
   </ItemGroup>
 
 </Project>

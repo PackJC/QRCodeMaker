@@ -1,0 +1,15 @@
+<Application x:Class="QRCodeMaker.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <!-- The first one is swapped for Dark.xaml in dark mode, see App.UseDark -->
+                <ResourceDictionary Source="/QRCodeMaker;component/Themes/Light.xaml" />
+                <ResourceDictionary Source="/QRCodeMaker;component/Themes/Styles.xaml" />
+                <ResourceDictionary Source="/QRCodeMaker;component/Themes/Maker.xaml" />
+            </ResourceDictionary.MergedDictionaries>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

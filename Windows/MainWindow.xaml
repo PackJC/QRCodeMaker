@@ -1,0 +1,234 @@
+<local:AppWindow x:Class="QRCodeMaker.Windows.MainWindow"
+                 xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                 xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                 xmlns:local="clr-namespace:QRCodeMaker.Windows"
+                 xmlns:core="clr-namespace:QRCodeMaker.Core"
+                 Title="QR Code Maker" Icon="/QRCodeMaker;component/icon.ico"
+                 Width="960" Height="660" MinWidth="860" MinHeight="640"
+                 WindowStartupLocation="CenterScreen" AllowDrop="True">
+    <Window.Resources>
+        <local:IsChosen x:Key="IsChosen" />
+        <local:ShowWhen x:Key="ShowWhen" />
+        <local:ToBrush x:Key="ToBrush" />
+        <BooleanToVisibilityConverter x:Key="ShowIf" />
+    </Window.Resources>
+
+    <Grid x:Name="Root">
+        <Grid.ColumnDefinitions><ColumnDefinition Width="236" /><ColumnDefinition /></Grid.ColumnDefinitions>
+
+        <!-- Settings -->
+        <Border Background="{DynamicResource Side}" Padding="10,0,10,14">
+            <DockPanel>
+                <TextBlock DockPanel.Dock="Top" Text="QR Code Maker" FontWeight="Bold" Height="48" Padding="12,14,0,0" />
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Button x:Name="ReadButton" Style="{StaticResource SideButton}" Click="ReadClick" ToolTip="Open, paste or drop a picture of a QR code to see what it says" AutomationProperties.Name="{Binding Text, ElementName=ReadText}">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource Icon}" Data="{StaticResource IconScan}" /></Viewbox>
+                            <TextBlock x:Name="ReadText" Text="Read a QR code" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ThemeButton" Style="{StaticResource SideButton}" Click="ThemeClick" AutomationProperties.Name="{Binding Text, ElementName=ThemeText}">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="17" Height="17"><Path x:Name="ThemeIcon" Style="{StaticResource Icon}" /></Viewbox>
+                            <TextBlock x:Name="ThemeText" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="UpdateButton" Style="{StaticResource SideButton}" Click="UpdateClick" AutomationProperties.Name="{Binding Text, ElementName=UpdateText}">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource Icon}" Data="{StaticResource IconUpdate}" /></Viewbox>
+                            <TextBlock x:Name="UpdateText" Text="Check for updates" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="AboutButton" Style="{StaticResource SideButton}" Click="AboutClick" AutomationProperties.Name="About">
+                        <StackPanel Orientation="Horizontal">
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource Icon}" Data="{StaticResource IconInfo}" /></Viewbox>
+                            <TextBlock Text="About" Margin="10,0,0,0" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+                <StackPanel>
+                    <TextBlock Text="File type" Margin="12,6,0,6" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Quiet}" />
+                    <RadioButton Style="{StaticResource TypeButton}" GroupName="FileType" Content="PNG" Tag="For screens and sharing" IsChecked="{Binding FileType, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:FileType.Png}}" />
+                    <RadioButton Style="{StaticResource TypeButton}" GroupName="FileType" Content="SVG" Tag="For print, sharp at any size" IsChecked="{Binding FileType, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:FileType.Svg}}" />
+                    <RadioButton Style="{StaticResource TypeButton}" GroupName="FileType" Content="JPG" Tag="For sites that don't take PNG" IsChecked="{Binding FileType, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:FileType.Jpg}}" />
+                    <TextBlock Text="Save to" Margin="12,12,0,6" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Quiet}" />
+                    <Button x:Name="FolderButton" Style="{StaticResource LineButton}" Height="40" Margin="2,0" Padding="12,0" Background="{DynamicResource Picked}"
+                            HorizontalContentAlignment="Stretch" Click="FolderClick" ToolTip="{Binding Folder}" AutomationProperties.Name="Change the folder to save to">
+                        <DockPanel>
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource Icon}" Data="{StaticResource IconFolder}" /></Viewbox>
+                            <TextBlock DockPanel.Dock="Right" Text="Change" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Link}" VerticalAlignment="Center" />
+                            <TextBlock Text="{Binding FolderName}" Margin="10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+                    <TextBlock Text="Colors and logo" Margin="12,12,0,6" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Quiet}" />
+                    <Grid Margin="2,0">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="8" /><ColumnDefinition Width="1.45*" /></Grid.ColumnDefinitions>
+                        <Button Style="{StaticResource LineButton}" Height="40" Padding="0" Background="{DynamicResource Picked}" Click="InkClick" AutomationProperties.Name="Change the code's color">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}" Background="{Binding Ink, Converter={StaticResource ToBrush}}" />
+                                <TextBlock Text="Code" FontSize="13" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                        <Button Grid.Column="2" Style="{StaticResource LineButton}" Height="40" Padding="0" Background="{DynamicResource Picked}" Click="GroundClick" AutomationProperties.Name="Change the background color">
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="16" Height="16" CornerRadius="4" BorderThickness="1" BorderBrush="{DynamicResource FieldLine}" Background="{Binding Ground, Converter={StaticResource ToBrush}}" />
+                                <TextBlock Text="Background" FontSize="13" Margin="8,0,0,0" />
+                            </StackPanel>
+                        </Button>
+                    </Grid>
+                    <Button x:Name="LogoButton" Margin="2,8,2,0" Height="40" Padding="12,0" HorizontalContentAlignment="Stretch" Click="LogoClick">
+                        <Button.Style>
+                            <Style TargetType="Button" BasedOn="{StaticResource LineButton}">
+                                <Setter Property="Background" Value="{DynamicResource Picked}" />
+                                <Setter Property="AutomationProperties.Name" Value="Add a logo" />
+                                <Style.Triggers><DataTrigger Binding="{Binding HasLogo}" Value="True"><Setter Property="AutomationProperties.Name" Value="Remove the logo" /></DataTrigger></Style.Triggers>
+                            </Style>
+                        </Button.Style>
+                        <DockPanel>
+                            <Viewbox Width="17" Height="17"><Path Style="{StaticResource Icon}" Data="{StaticResource IconPicture}" /></Viewbox>
+                            <TextBlock DockPanel.Dock="Right" Text="Remove" FontSize="13" FontWeight="SemiBold" Foreground="{DynamicResource Link}" VerticalAlignment="Center" Visibility="{Binding HasLogo, Converter={StaticResource ShowIf}}" />
+                            <TextBlock Text="{Binding LogoName, TargetNullValue='Add a logo'}" Margin="10,0" TextTrimming="CharacterEllipsis" VerticalAlignment="Center" />
+                        </DockPanel>
+                    </Button>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Grid Grid.Column="1">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="40" /><RowDefinition Height="Auto" /><RowDefinition /><RowDefinition Height="46" /><RowDefinition Height="20" />
+            </Grid.RowDefinitions>
+
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button Style="{StaticResource CaptionButton}" Click="MinimizeClick" AutomationProperties.Name="Minimize"><Path Style="{StaticResource Icon}" Data="{StaticResource IconMinimize}" /></Button>
+                <Button Style="{StaticResource CaptionButton}" Click="MaximizeClick" AutomationProperties.Name="Maximize"><Path Style="{StaticResource Icon}" Data="{StaticResource IconMaximize}" /></Button>
+                <Button Style="{StaticResource CloseButton}" Click="CloseClick" AutomationProperties.Name="Close"><Path Style="{StaticResource Icon}" Data="{StaticResource IconClose}" /></Button>
+            </StackPanel>
+
+            <!-- What the code is for -->
+            <WrapPanel Grid.Row="1" Margin="26,4,20,0" AutomationProperties.Name="What the code is for">
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Text or link" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Text}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Wi-Fi" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Wifi}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Contact" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Contact}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Email" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Email}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Phone" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Phone}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Text message" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Message}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Event" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Event}}" />
+                <RadioButton Style="{StaticResource Pill}" GroupName="Kind" Content="Location" IsChecked="{Binding Kind, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:ContentKind.Location}}" />
+            </WrapPanel>
+
+            <Grid Grid.Row="2" Margin="26,16,26,16">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" MinWidth="250" /><ColumnDefinition Width="24" /><ColumnDefinition Width="1.2*" /></Grid.ColumnDefinitions>
+
+                <!-- What goes in it -->
+                <Grid>
+                    <local:Field Lines="True" Label="Text or link" Hint="https://example.com" Text="{Binding Text}" Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Text}}" />
+
+                    <StackPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Wifi}}">
+                        <local:Field Label="Network name" Text="{Binding WifiName}" />
+                        <local:Field Label="Password" Text="{Binding WifiPassword}" Visibility="{Binding NeedsPassword, Converter={StaticResource ShowIf}}" />
+                        <TextBlock Style="{StaticResource FieldLabel}" Text="Security" />
+                        <WrapPanel Margin="0,0,0,4">
+                            <RadioButton Style="{StaticResource Pill}" GroupName="Security" Content="WPA" ToolTip="WPA, WPA2 and WPA3. Almost every network uses this." IsChecked="{Binding Security, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:WifiSecurity.Wpa}}" />
+                            <RadioButton Style="{StaticResource Pill}" GroupName="Security" Content="WEP" ToolTip="Only very old networks use this" IsChecked="{Binding Security, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:WifiSecurity.Wep}}" />
+                            <RadioButton Style="{StaticResource Pill}" GroupName="Security" Content="No password" IsChecked="{Binding Security, Converter={StaticResource IsChosen}, ConverterParameter={x:Static core:WifiSecurity.None}}" />
+                        </WrapPanel>
+                        <CheckBox Style="{StaticResource Switch}" Margin="-12,0,0,0" HorizontalAlignment="Left" Content="Hidden network" IsChecked="{Binding Hidden}" ToolTip="Turn this on if the network doesn't show up in the list on your phone" />
+                    </StackPanel>
+
+                    <StackPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Contact}}">
+                        <Grid>
+                            <Grid.ColumnDefinitions><ColumnDefinition /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                            <local:Field Label="First name" Text="{Binding FirstName}" />
+                            <local:Field Grid.Column="2" Label="Last name" Text="{Binding LastName}" />
+                        </Grid>
+                        <local:Field Label="Phone" Text="{Binding ContactPhone}" />
+                        <local:Field Label="Email" Text="{Binding ContactEmail}" />
+                        <local:Field Label="Company" Text="{Binding Company}" />
+                    </StackPanel>
+
+                    <DockPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Email}}">
+                        <local:Field DockPanel.Dock="Top" Label="To" Hint="name@example.com" Text="{Binding EmailTo}" />
+                        <local:Field DockPanel.Dock="Top" Label="Subject" Text="{Binding EmailSubject}" />
+                        <local:Field Lines="True" Label="Message" Text="{Binding EmailBody}" />
+                    </DockPanel>
+
+                    <local:Field VerticalAlignment="Top" Label="Phone number" Hint="+1 865 555 0100" Text="{Binding PhoneNumber}" Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Phone}}" />
+
+                    <DockPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Message}}">
+                        <local:Field DockPanel.Dock="Top" Label="Phone number" Hint="+1 865 555 0100" Text="{Binding MessageNumber}" />
+                        <local:Field Lines="True" Label="Message" Text="{Binding MessageText}" />
+                    </DockPanel>
+
+                    <DockPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Event}}">
+                        <local:Field DockPanel.Dock="Top" Label="Event" Text="{Binding EventTitle}" />
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                            <local:Field Label="Start day" Hint="{Binding DayHint, Mode=OneTime}" Text="{Binding StartDate}" />
+                            <local:Field Grid.Column="2" Label="Start time" Hint="{Binding TimeHint, Mode=OneTime}" Text="{Binding StartTime}" ToolTip="Leave both times empty for an event that takes the whole day" />
+                        </Grid>
+                        <Grid DockPanel.Dock="Top">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="1.2*" /><ColumnDefinition Width="10" /><ColumnDefinition /></Grid.ColumnDefinitions>
+                            <local:Field Label="End day" Hint="Same day" Text="{Binding EndDate}" />
+                            <local:Field Grid.Column="2" Label="End time" Text="{Binding EndTime}" />
+                        </Grid>
+                        <local:Field DockPanel.Dock="Top" Label="Place" Text="{Binding Place}" />
+                        <local:Field Lines="True" Label="Notes" Text="{Binding Notes}" />
+                    </DockPanel>
+
+                    <StackPanel Visibility="{Binding Kind, Converter={StaticResource ShowWhen}, ConverterParameter={x:Static core:ContentKind.Location}}">
+                        <local:Field Label="Coordinates" Hint="35.6532, -83.5070" Text="{Binding Coordinates}" />
+                        <TextBlock TextWrapping="Wrap" FontSize="13" LineHeight="19" Foreground="{DynamicResource Quiet}" Text="In Google Maps, right-click the place and click the numbers at the top. That copies them, so you can paste them here." />
+                    </StackPanel>
+                </Grid>
+
+                <!-- The code -->
+                <Border Grid.Column="2" x:Name="Card" VerticalAlignment="Top" Height="{Binding ActualWidth, RelativeSource={RelativeSource Self}}" MaxHeight="{Binding ActualHeight, RelativeSource={RelativeSource AncestorType=Grid}}">
+                    <Grid>
+                        <Border CornerRadius="12" BorderThickness="1" BorderBrush="{DynamicResource Ring}" Background="{Binding Ground, Converter={StaticResource ToBrush}}" Visibility="{Binding HasCode, Converter={StaticResource ShowIf}}">
+                            <Image x:Name="CodeImage" Source="{Binding Preview}" Margin="6" Stretch="Uniform" AutomationProperties.Name="Your QR code" />
+                        </Border>
+                        <Grid Visibility="{Binding IsEmpty, Converter={StaticResource ShowIf}}">
+                            <Rectangle RadiusX="12" RadiusY="12" Stroke="{DynamicResource Ring}" StrokeThickness="2" StrokeDashArray="3 2.500" />
+                            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="20">
+                                <Viewbox Width="40" Height="40"><Path Style="{StaticResource Icon}" Data="{StaticResource IconCode}" Stroke="{DynamicResource Quiet}" StrokeThickness="1.5" /></Viewbox>
+                                <TextBlock Text="Your code shows up here" Margin="0,14,0,6" FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="20" FontWeight="Bold" HorizontalAlignment="Center" TextAlignment="Center" TextWrapping="Wrap" />
+                                <TextBlock Text="It changes while you type." Foreground="{DynamicResource Quiet}" HorizontalAlignment="Center" />
+                            </StackPanel>
+                        </Grid>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- How it went, and what to do next -->
+            <DockPanel Grid.Row="3" Margin="26,0">
+                <Button DockPanel.Dock="Right" Style="{StaticResource StrongButton}" Margin="8,0,0,0" Content="Save" Click="SaveClick" IsEnabled="{Binding HasCode}" />
+                <Button DockPanel.Dock="Right" x:Name="SaveAsButton" Style="{StaticResource LineButton}" Height="46" Margin="8,0,0,0" Content="Save as…" AutomationProperties.Name="Save as" Click="SaveAsClick" IsEnabled="{Binding HasCode}" ToolTip="Choose the name and place yourself" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource LineButton}" Height="46" Margin="8,0,0,0" Content="Copy" Click="CopyClick" IsEnabled="{Binding HasCode}" ToolTip="Copy the picture, to paste it somewhere else" />
+                <Button DockPanel.Dock="Right" Style="{StaticResource LineButton}" Height="46" Margin="14,0,0,0" Content="Clear" Click="ClearClick" ToolTip="Empty everything and go back to black on white" />
+                <StackPanel VerticalAlignment="Center">
+                    <TextBlock x:Name="StatusLine" Text="{Binding StatusText}" ToolTip="{Binding StatusText}" TextTrimming="CharacterEllipsis" MaxHeight="40" AutomationProperties.LiveSetting="Polite">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource Quiet}" />
+                                <Setter Property="TextWrapping" Value="Wrap" />
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding Status}" Value="Good">
+                                        <Setter Property="Foreground" Value="{DynamicResource Good}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="Bad">
+                                        <Setter Property="Foreground" Value="{DynamicResource Bad}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding HasSaved}" Value="True"><Setter Property="TextWrapping" Value="NoWrap" /></DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                    <Button Style="{StaticResource LinkButton}" Margin="-4,0,0,0" HorizontalAlignment="Left" Content="Open folder" Click="OpenFolderClick" Visibility="{Binding HasSaved, Converter={StaticResource ShowIf}}" />
+                </StackPanel>
+            </DockPanel>
+        </Grid>
+    </Grid>
+</local:AppWindow>

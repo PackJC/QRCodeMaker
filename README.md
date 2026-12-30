@@ -31,7 +31,7 @@ A Wi-Fi code holds the password in plain text, so anyone who can scan it can rea
 
 ## Installing and removing it
 
-Run `QRCodeMaker-Setup-2.0.0.exe`. It installs for you alone, so it doesn't ask for administrator rights. To remove it, open Settings > Apps > Installed apps, or the Control Panel. Your saved codes stay.
+Download the installer from the [latest release](https://github.com/PackJC/QRCodeMaker/releases/latest) and run it. It installs for you alone, so it doesn't ask for administrator rights. To remove it, open Settings > Apps > Installed apps, or the Control Panel. Your saved codes stay.
 
 It needs 64-bit Windows 10 or 11. Nothing else has to be installed.
 
